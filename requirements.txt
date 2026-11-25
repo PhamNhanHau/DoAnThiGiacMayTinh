@@ -1,0 +1,13 @@
+# Thư viện xử lý ảnh truyền thống (OpenCV + NumPy)
+opencv-python>=4.9.0
+numpy>=1.26.0
+matplotlib>=3.8.0
+Pillow>=10.0.0
+
+# Hỗ trợ chạy Jupyter Notebook trong IDE
+ipykernel
+
+# Thư viện Deep Learning (phân loại / phát hiện lỗi trên mạch)
+# Lưu ý: Để tận dụng GPU NVIDIA RTX 3050 (CUDA), nên cài PyTorch CUDA:
+# pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+# ultralytics
