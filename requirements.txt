@@ -8,6 +8,6 @@ Pillow>=10.0.0
 ipykernel
 
 # Thư viện Deep Learning (phân loại / phát hiện lỗi trên mạch)
-# Lưu ý: Để tận dụng GPU NVIDIA RTX 3050 (CUDA), nên cài PyTorch CUDA:
-# pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+# Lưu ý: Để tận dụng GPU NVIDIA RTX 3050 (CUDA), cài PyTorch CUDA (Python 3.15 dùng cu130):
+# pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
 # ultralytics

@@ -4,9 +4,13 @@ venv/
 __pycache__/
 *.py[cod]
 
-# Dữ liệu ảnh đầu ra và trọng số mô hình dung lượng lớn
+# Dữ liệu ảnh đầu ra, bộ dataset lớn và trọng số mô hình
 data/output/*
 !data/output/.gitkeep
+data/pcb_dataset/
+data/roi_dataset/
+data/*.zip
+runs/
 models/*.pt
 models/*.pth
 models/*.onnx
