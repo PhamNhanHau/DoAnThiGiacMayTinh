@@ -16,10 +16,11 @@
 | Bộ phân loại lỗi (AI) | `src/classifier.py`, `src/train_classifier.py` | Hoàn thành (v1) | `models/pcb_cls_best.pt` (`top1_acc = 92.0%`, 7 lớp, `0.5 ms/ảnh`) |
 | Phát hiện lỗi trực tiếp (AI) | `src/train_detect.py` | Hoàn thành (v2) | Chốt 20ep / 100% data (`models/pcb_detect_best.pt`): tập `test` **P=97.8%, R=96.3%, F1=97.1%, mAP50=96.7%** (`val mAP50=98.8%`) |
 | Đánh giá định lượng | `src/evaluate.py` | Hoàn thành | Chấm điểm tập `val`/`test`, xuất báo cáo JSON & Markdown (`runs/eval/`) |
-| Chuẩn bị dữ liệu ROI & Mẫu | `src/prepare_roi_dataset.py`, `src/create_hybrid_samples.py` | Hoàn thành | 2.660 ảnh ROI (7 lớp) + 3 cặp ảnh màu công nghiệp mẫu |
-| Pipeline CLI chính | `main.py` | Hoàn thành (v2) | Hỗ trợ 2 chế độ: **Hybrid** (`--ref`) và **Direct YOLO** (`--detect-model`) |
-| Giao diện Web Demo | `app.py`, `web/index.html` | Hoàn thành | Web UI trực quan (Tornado), 1-click chọn mẫu, tải ảnh/JSON, tùy chọn CPU/GPU |
-| Kiểm thử môi trường | `check_env.py` | Hoàn thành | Xác nhận GPU RTX 3050 CUDA & smoke test |
+| Chuẩn bị dữ liệu ROI & Mẫu | `src/prepare_roi_dataset.py`, `src/create_hybrid_samples.py` | Hoàn thành | 2.660 ảnh ROI (7 lớp) + 6 cặp ảnh màu công nghiệp đủ 6/6 lớp lỗi |
+| Pipeline CLI chính | `main.py` | Hoàn thành (v2) | Hỗ trợ đơn ảnh & hàng loạt (`--test-dir`/`--ref-dir`) cho cả **Hybrid** và **Direct YOLO** |
+| Giao diện Web Demo | `app.py`, `web/index.html` | Hoàn thành | Web UI trực quan (Tornado), 1-click chọn 6 mẫu lỗi, tải ảnh/JSON, tùy chọn CPU/GPU |
+| Kiểm thử tự động | `tests/test_core_pipeline.py`, `check_env.py` | Hoàn thành | 8/8 unit tests (`unittest`) đạt chuẩn; xác nhận GPU RTX 3050 CUDA |
+| Báo cáo đồ án & Hình minh họa | `Documents/BaoCao_DoAn_PCB_Defect_Detection.docx`, `src/export_report_figures.py`, `src/generate_report_docx.py` | Hoàn thành | 7 hình báo cáo độ phân giải cao + báo cáo Word hoàn chỉnh chuẩn mục lục tự động |
 | Dữ liệu ảnh màu công nghiệp | `data/pcb_dataset/`, `data/roi_dataset/` | Hoàn thành (local) | 10.668 ảnh màu Kaggle 600×600 (đã ignore trên Git) |
 | Thử nghiệm & phân tích | `notebooks/01_pipeline_exploration.ipynb` | Hoàn thành | Trực quan hóa ORB+ECC, bản đồ `1-SSIM` & `AbsDiff`, ROI, so sánh Hybrid vs Direct và biểu đồ training |
 
@@ -30,7 +31,7 @@
 ### Giai đoạn 1: Kiểm tra môi trường & Chuẩn bị dữ liệu
 - [x] Chạy `python check_env.py` xác nhận `.venv`, OpenCV `5.1.0`, PyTorch `2.14.1+cu130` và GPU CUDA (`NVIDIA GeForce RTX 3050 Laptop GPU`).
 - [x] Thu thập bộ dữ liệu ảnh màu công nghiệp **Printed Circuit Board (PCB) Defects** từ Kaggle (`data/pcb_dataset/pcb-defect-dataset/`): **10.668 ảnh màu 600×600** định dạng YOLO (`train`: 8.534, `val`: 1.066, `test`: 1.068), 6 lớp lỗi (`mouse_bite`, `spur`, `missing_hole`, `short`, `open_circuit`, `spurious_copper`).
-- [x] Tạo 3 cặp ảnh mẫu công nghiệp (`data/reference/` & `data/test/`) phục vụ kiểm thử và demo chế độ Hybrid.
+- [x] Tạo 6 cặp ảnh mẫu công nghiệp đủ 6/6 lớp lỗi (`data/reference/` & `data/test/`) phục vụ kiểm thử và demo chế độ Hybrid.
 
 ### Giai đoạn 2: Trực quan hóa & Cải tiến thuật toán Xử lý ảnh (OpenCV + SSIM)
 - [x] Tạo notebook trong `notebooks/` (`01_pipeline_exploration.ipynb`) minh họa từng bước trung gian: điểm khớp ORB, ảnh sau warp, bản đồ `1 - SSIM`, ngưỡng Otsu, contour, ROI, so sánh Hybrid vs Direct và biểu đồ training.
@@ -56,7 +57,7 @@
 ### Giai đoạn 5: Giao diện Demo & Hoàn thiện Đồ án
 - [x] Xây dựng giao diện **Web Demo trực quan** (`app.py` + `web/index.html`, chạy tại `http://127.0.0.1:8501`) hỗ trợ cả Hybrid & Direct YOLO, chỉnh tham số trực tiếp, phóng to ảnh và tải kết quả PNG/JSON.
 - [x] Cập nhật `README.md` với hướng dẫn cài đặt GPU/CPU cho cộng sự, cách chạy Web Demo/CLI và bảng kết quả benchmark.
-- [ ] Tổng hợp biểu đồ, bảng so sánh sau khi xong mốc 20 epoch và chuẩn bị kịch bản trình bày bảo vệ đồ án.
+- [x] Tổng hợp 7 hình minh họa độ phân giải cao (`src/export_report_figures.py` -> `data/output/report_figures/`), bảng so sánh sau mốc 20 epoch và hoàn thiện báo cáo Word chuẩn học thuật (`Documents/BaoCao_DoAn_PCB_Defect_Detection.docx`).
 
 ---
 

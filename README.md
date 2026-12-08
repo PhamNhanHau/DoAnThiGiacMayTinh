@@ -23,12 +23,20 @@ pcb_defect_detection/
 │   ├── train_detect.py           # Huấn luyện / resume mô hình YOLO11n phát hiện trực tiếp
 │   ├── evaluate.py               # Đánh giá định lượng trên tập val/test (xuất JSON & Markdown)
 │   ├── prepare_roi_dataset.py    # Cắt ảnh ROI từ tập Kaggle để huấn luyện bộ phân loại
-│   ├── create_hybrid_samples.py  # Tạo cặp ảnh mẫu công nghiệp (reference/test) cho chế độ Hybrid
+│   ├── create_hybrid_samples.py  # Tạo 6 cặp ảnh mẫu công nghiệp đủ 6 lớp lỗi cho chế độ Hybrid
+│   ├── export_report_figures.py  # Xuất 7 hình minh họa độ phân giải cao cho báo cáo
+│   ├── generate_report_docx.py   # Sinh tệp báo cáo Word chuẩn học thuật (.docx)
 │   └── utils.py                  # Đọc/lưu ảnh hỗ trợ đường dẫn Unicode trên Windows
+├── notebooks/
+│   └── 01_pipeline_exploration.ipynb # Notebook trực quan hóa từng bước thuật toán & benchmark
+├── tests/
+│   └── test_core_pipeline.py     # Bộ 8 kiểm thử đơn vị (unittest) cho utils, align, detect, classifier
+├── Documents/
+│   └── BaoCao_DoAn_PCB_Defect_Detection.docx # Báo cáo đồ án hoàn chỉnh (Word)
 ├── data/
-│   ├── reference/                # Ảnh mạch gốc mẫu (3 mẫu màu công nghiệp)
-│   ├── test/                     # Ảnh mạch kiểm tra mẫu
-│   └── output/                   # Ảnh kết quả đầu ra (git-ignored)
+│   ├── reference/                # Ảnh mạch gốc mẫu (6 mẫu màu công nghiệp đủ 6 lớp lỗi)
+│   ├── test/                     # Ảnh mạch kiểm tra mẫu (6 mẫu đủ 6 lớp lỗi)
+│   └── output/                   # Ảnh kết quả đầu ra & hình báo cáo (git-ignored)
 ├── models/                       # Trọng số .pt (git-ignored, chia sẻ riêng cho nhóm)
 ├── process.md                    # Theo dõi tiến độ & lộ trình đồ án
 └── requirements.txt              # Danh sách thư viện
@@ -70,7 +78,7 @@ python app.py
 ```
 Mở trình duyệt tại **http://127.0.0.1:8501**:
 - Chuyển đổi giữa **Hybrid** và **Direct YOLO**.
-- Chọn nhanh 3 mẫu ảnh màu công nghiệp có sẵn hoặc tải ảnh bất kỳ từ máy.
+- Chọn nhanh 6 mẫu ảnh màu công nghiệp có sẵn (đủ 6/6 lớp lỗi) hoặc tải ảnh bất kỳ từ máy.
 - Tinh chỉnh trực tiếp `min_area`, `min_diff`, `open_kernel`, `refine_ecc`, `conf`, phóng to ảnh kết quả và tải ảnh `.png` / báo cáo `.json`.
 
 ### 2. Chạy qua dòng lệnh (CLI)
@@ -92,6 +100,21 @@ python main.py `
   --detect-model models/pcb_detect_best.pt `
   --conf 0.25 `
   --out data/output/direct_01.png
+```
+
+**Chế độ xử lý hàng loạt (Batch CLI — quét cả thư mục ảnh, xuất `batch_report.json` & `batch_report.csv`):**
+```powershell
+# Batch Direct YOLO
+python main.py --test-dir data/test --detect-model models/pcb_detect_best.pt --conf 0.25 --out data/output/batch_direct
+
+# Batch Hybrid (tự ghép cặp ảnh ref/test tương ứng)
+python main.py --test-dir data/test --ref-dir data/reference --model models/pcb_cls_best.pt --min-area 30 --min-diff 40 --open-kernel 3 --out data/output/batch_hybrid
+```
+
+### 3. Chạy kiểm thử tự động (Unit Tests) & Xuất hình báo cáo
+```powershell
+python -m unittest discover -s tests -v
+python src/export_report_figures.py
 ```
 
 ---
