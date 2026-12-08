@@ -5,6 +5,7 @@ Nhận các vùng ảnh cắt (ROI) nghi lỗi từ bước OpenCV để phân l
 (ví dụ: thiếu linh kiện, đứt mạch, chập mạch, lệch chân linh kiện...).
 """
 
+import os
 from pathlib import Path
 import numpy as np
 
@@ -26,6 +27,7 @@ class DefectClassifier:
             raise FileNotFoundError(f"Không tìm thấy tệp trọng số mô hình: {self.model_path}")
 
         try:
+            os.environ.setdefault("YOLO_CONFIG_DIR", str(Path("runs/.ultralytics").resolve()))
             from ultralytics import YOLO  # Import trễ để không bắt buộc khi chỉ chạy OpenCV
         except ImportError as exc:
             raise ImportError(

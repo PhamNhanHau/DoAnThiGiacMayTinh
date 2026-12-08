@@ -24,14 +24,24 @@ def create_samples(
     images_dir = dataset_test_dir / "images"
     labels_dir = dataset_test_dir / "labels"
 
-    # Chọn mỗi loại lỗi tiêu biểu 1 ảnh nếu có
-    preferred_keywords = ["missing_hole", "spurious_copper", "short"]
+    # Chọn mỗi loại lỗi tiêu biểu 1 ảnh có nhãn thật (tránh ảnh background rỗng)
+    preferred_keywords = [
+        "missing_hole",
+        "spurious_copper",
+        "short",
+        "mouse_bite",
+        "spur",
+        "open_circuit",
+    ]
     selected: list[Path] = []
     all_images = sorted(images_dir.glob("*.jpg"))
 
     for kw in preferred_keywords:
         for p in all_images:
-            if kw in p.name and (labels_dir / f"{p.stem}.txt").exists():
+            if p in selected:
+                continue
+            lbl_candidate = labels_dir / f"{p.stem}.txt"
+            if kw in p.name and lbl_candidate.exists() and lbl_candidate.read_text(encoding="utf-8").strip():
                 selected.append(p)
                 break
         if len(selected) >= num_samples:
@@ -75,7 +85,7 @@ def main() -> None:
     )
     parser.add_argument("--ref-dir", default=Path("data/reference"), type=Path)
     parser.add_argument("--test-dir", default=Path("data/test"), type=Path)
-    parser.add_argument("--num", default=3, type=int)
+    parser.add_argument("--num", default=6, type=int)
     args = parser.parse_args()
 
     create_samples(args.dataset_test, args.ref_dir, args.test_dir, args.num)

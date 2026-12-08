@@ -45,41 +45,53 @@ def train_detector(
     fraction: float = 1.0,
     mosaic: float = 0.0,
     cache: bool | str = False,
+    resume: bool = False,
+    run_name: str = "pcb_defect",
 ) -> None:
     """Huấn luyện mô hình YOLO Object Detection và lưu trọng số tốt nhất."""
     # Đặt thư mục cấu hình cục bộ để tránh lỗi quyền ghi AppData
     os.environ.setdefault("YOLO_CONFIG_DIR", str(Path("runs/.ultralytics").resolve()))
     from ultralytics import YOLO
 
-    if not base_weights.exists():
-        raise FileNotFoundError(f"Không tìm thấy trọng số nền: {base_weights}")
+    if resume:
+        resume_ckpt = base_weights
+        if resume_ckpt == Path("models/yolo11n.pt"):
+            resume_ckpt = Path("runs/detect") / run_name / "weights" / "last.pt"
+        if not resume_ckpt.exists():
+            raise FileNotFoundError(f"Không tìm thấy checkpoint để resume: {resume_ckpt}")
+        print(f"Tiếp tục huấn luyện YOLO Detect từ checkpoint: {resume_ckpt}")
+        model = YOLO(str(resume_ckpt))
+        results = model.train(resume=True)
+    else:
+        if not base_weights.exists():
+            raise FileNotFoundError(f"Không tìm thấy trọng số nền: {base_weights}")
 
-    yaml_path = prepare_dataset_yaml(dataset_dir, Path("runs/pcb_detect.yaml"))
-    device = 0 if torch.cuda.is_available() else "cpu"
-    print(
-        f"Bắt đầu huấn luyện YOLO Detect trên thiết bị: {device} | "
-        f"epochs={epochs} | batch={batch} | fraction={fraction} | workers={workers} | cache={cache}"
-    )
+        yaml_path = prepare_dataset_yaml(dataset_dir, Path("runs/pcb_detect.yaml"))
+        device = 0 if torch.cuda.is_available() else "cpu"
+        print(
+            f"Bắt đầu huấn luyện YOLO Detect trên thiết bị: {device} | "
+            f"epochs={epochs} | batch={batch} | fraction={fraction} | workers={workers} | cache={cache}"
+        )
 
-    model = YOLO(str(base_weights))
-    # Tắt plots=False để tránh lỗi access violation ở thread plot_images trên Python 3.15 + Windows
-    results = model.train(
-        data=str(yaml_path),
-        epochs=epochs,
-        imgsz=imgsz,
-        batch=batch,
-        device=device,
-        workers=workers,
-        fraction=fraction,
-        mosaic=mosaic,
-        cache=cache,
-        project=str(Path("runs/detect").resolve()),
-        name="pcb_defect",
-        exist_ok=True,
-        amp=True,
-        plots=False,
-        verbose=True,
-    )
+        model = YOLO(str(base_weights))
+        # Tắt plots=False để tránh lỗi access violation ở thread plot_images trên Python 3.15 + Windows
+        results = model.train(
+            data=str(yaml_path),
+            epochs=epochs,
+            imgsz=imgsz,
+            batch=batch,
+            device=device,
+            workers=workers,
+            fraction=fraction,
+            mosaic=mosaic,
+            cache=cache,
+            project=str(Path("runs/detect").resolve()),
+            name=run_name,
+            exist_ok=True,
+            amp=True,
+            plots=False,
+            verbose=True,
+        )
 
     best_pt = Path(results.save_dir) / "weights" / "best.pt"
     if best_pt.exists():
@@ -127,6 +139,17 @@ def main() -> None:
         choices=["false", "ram", "disk"],
         help="Chế độ cache ảnh (false/ram/disk)",
     )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Tiếp tục huấn luyện từ checkpoint last.pt gần nhất",
+    )
+    parser.add_argument(
+        "--name",
+        default="pcb_defect",
+        type=str,
+        help="Tên thư mục lưu thí nghiệm trong runs/detect/",
+    )
     args = parser.parse_args()
 
     cache_val: bool | str = False if args.cache == "false" else args.cache
@@ -141,6 +164,8 @@ def main() -> None:
         fraction=args.fraction,
         mosaic=args.mosaic,
         cache=cache_val,
+        resume=args.resume,
+        run_name=args.name,
     )
 
 

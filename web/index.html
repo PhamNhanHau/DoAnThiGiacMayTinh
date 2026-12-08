@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCB Defect Detection — Demo Kiểm Tra Mạch Lỗi</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b101b;
+      --panel: #121a2a;
+      --panel-alt: #182338;
+      --border: #26344f;
+      --text: #e6edf7;
+      --muted: #92a4c0;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #14223b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: rgba(18, 26, 42, 0.9);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .hw-badge {
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 20px;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+    }
+
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.98rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .mode-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--text);
+    }
+
+    .field {
+      margin-bottom: 13px;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field label strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    select, input[type="file"], input[type="range"] {
+      width: 100%;
+    }
+
+    select {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+
+    input[type="file"] {
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+      background: rgba(24, 35, 56, 0.55);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--text);
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .sample-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .sample-btn {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .sample-btn.active {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.13);
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-strong), #2563eb);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.94rem;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .secondary-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .secondary-btn:hover { border-color: var(--accent); }
+
+    .hidden { display: none !important; }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+    }
+
+    .status-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .metric-pill {
+      color: var(--muted);
+    }
+
+    .metric-pill b {
+      color: var(--text);
+    }
+
+    .image-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .image-grid { grid-template-columns: 1fr; }
+    }
+
+    .img-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .img-box header {
+      position: static;
+      padding: 0;
+      border: none;
+      background: transparent;
+      backdrop-filter: none;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .img-frame {
+      background: #070b13;
+      border-radius: 8px;
+      min-height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .img-frame img {
+      max-width: 100%;
+      max-height: 440px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .placeholder {
+      color: var(--muted);
+      font-size: 0.86rem;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .label-tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+
+    .error-banner {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+    }
+
+    dialog#zoomDialog {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #0b101b;
+      max-width: 92vw;
+      max-height: 92vh;
+    }
+
+    dialog#zoomDialog::backdrop {
+      background: rgba(0, 0, 0, 0.78);
+    }
+
+    dialog#zoomDialog img {
+      max-width: 88vw;
+      max-height: 82vh;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PCB Defect Detection — Demo Trực Quan</h1>
+      <p>So sánh chế độ Hybrid (OpenCV ORB+ECC + SSIM + YOLO-cls) &amp; Direct YOLO (Reference-free)</p>
+    </div>
+    <div id="hwBadge" class="hw-badge">Đang kiểm tra thiết bị...</div>
+  </header>
+
+  <main>
+    <aside class="card">
+      <h2>Cấu hình kiểm tra</h2>
+
+      <div class="mode-tabs" role="group" aria-label="Chế độ phát hiện">
+        <button id="btnHybrid" type="button" class="mode-btn" aria-pressed="true">Hybrid (Có ảnh gốc)</button>
+        <button id="btnDirect" type="button" class="mode-btn" aria-pressed="false">Direct YOLO</button>
+      </div>
+
+      <div class="field">
+        <label><span>Chọn nhanh mẫu công nghiệp</span></label>
+        <div id="sampleList" class="sample-chips"></div>
+      </div>
+
+      <div id="refField" class="field">
+        <label for="refFile"><span>Ảnh mạch gốc (Reference)</span></label>
+        <input id="refFile" type="file" accept="image/*" />
+      </div>
+
+      <div class="field">
+        <label for="testFile"><span>Ảnh mạch kiểm tra (Test)</span></label>
+        <input id="testFile" type="file" accept="image/*" />
+      </div>
+
+      <div id="hybridControls">
+        <div class="field">
+          <label for="clsModel"><span>Mô hình phân loại ROI (YOLO-cls)</span></label>
+          <select id="clsModel"></select>
+        </div>
+        <div class="field">
+          <label for="minArea"><span>Diện tích lỗi tối thiểu (min_area)</span><strong id="minAreaVal">30</strong></label>
+          <input id="minArea" type="range" min="10" max="200" step="5" value="30" />
+        </div>
+        <div class="field">
+          <label for="minDiff"><span>Ngưỡng sai khác tối thiểu (min_diff)</span><strong id="minDiffVal">40</strong></label>
+          <input id="minDiff" type="range" min="15" max="90" step="5" value="40" />
+        </div>
+        <div class="field">
+          <label for="openKernel"><span>Khử nhiễu cạnh (open_kernel)</span><strong id="openKernelVal">3</strong></label>
+          <input id="openKernel" type="range" min="0" max="9" step="1" value="3" />
+        </div>
+        <label class="checkbox-row">
+          <input id="refineEcc" type="checkbox" checked />
+          <span>Bật tinh chỉnh căn chỉnh sub-pixel ECC</span>
+        </label>
+      </div>
+
+      <div id="directControls" class="hidden">
+        <div class="field">
+          <label for="detectModel"><span>Mô hình phát hiện trực tiếp (YOLO Detect)</span></label>
+          <select id="detectModel"></select>
+        </div>
+        <div class="field">
+          <label for="confThresh"><span>Ngưỡng độ tin cậy (conf)</span><strong id="confVal">0.25</strong></label>
+          <input id="confThresh" type="range" min="0.05" max="0.90" step="0.05" value="0.25" />
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input id="forceCpu" type="checkbox" />
+        <span>Chạy trên CPU (dùng khi không có GPU hoặc đang train)</span>
+      </label>
+
+      <button id="runBtn" type="button" class="primary-btn">Chạy kiểm tra lỗi PCB</button>
+    </aside>
+
+    <section>
+      <div id="errorBox" class="error-banner hidden" role="alert"></div>
+
+      <div class="status-bar">
+        <div class="status-metrics">
+          <span class="metric-pill">Chế độ: <b id="statMode">—</b></span>
+          <span class="metric-pill">Số lỗi phát hiện: <b id="statCount">—</b></span>
+          <span class="metric-pill">Thời gian: <b id="statTime">—</b></span>
+          <span class="metric-pill">Thiết bị: <b id="statDevice">—</b></span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <a id="downloadImg" class="secondary-btn hidden" download="pcb_result.png">Tải ảnh (.png)</a>
+          <button id="downloadJson" type="button" class="secondary-btn hidden">Tải JSON</button>
+        </div>
+      </div>
+
+      <div class="image-grid">
+        <div class="img-box">
+          <header><span>Ảnh mạch kiểm tra (Đầu vào)</span></header>
+          <div id="inputFrame" class="img-frame">
+            <span class="placeholder">Chọn mẫu có sẵn hoặc tải ảnh lên để bắt đầu</span>
+          </div>
+        </div>
+        <div class="img-box">
+          <header><span>Ảnh kết quả nhận diện (Click để phóng to)</span></header>
+          <div id="resultFrame" class="img-frame">
+            <span class="placeholder">Kết quả khoanh vùng và phân loại lỗi sẽ hiển thị tại đây</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Danh sách lỗi phát hiện</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Loại lỗi</th>
+                <th>Độ tin cậy</th>
+                <th>Tọa độ (x, y)</th>
+                <th>Kích thước (w × h)</th>
+              </tr>
+            </thead>
+            <tbody id="detTableBody">
+              <tr>
+                <td colspan="5" style="color:var(--muted); text-align:center;">Chưa có dữ liệu kết quả</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="zoomDialog">
+    <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+      <button id="closeZoom" type="button" class="secondary-btn">Đóng (Esc)</button>
+    </div>
+    <img id="zoomImg" alt="Phóng to ảnh kết quả" />
+  </dialog>
+
+  <script>
+    const state = {
+      mode: "hybrid",
+      sampleId: "",
+      lastPayload: null,
+    };
+
+    const els = {
+      hwBadge: document.getElementById("hwBadge"),
+      btnHybrid: document.getElementById("btnHybrid"),
+      btnDirect: document.getElementById("btnDirect"),
+      sampleList: document.getElementById("sampleList"),
+      refField: document.getElementById("refField"),
+      refFile: document.getElementById("refFile"),
+      testFile: document.getElementById("testFile"),
+      hybridControls: document.getElementById("hybridControls"),
+      directControls: document.getElementById("directControls"),
+      clsModel: document.getElementById("clsModel"),
+      detectModel: document.getElementById("detectModel"),
+      minArea: document.getElementById("minArea"),
+      minAreaVal: document.getElementById("minAreaVal"),
+      minDiff: document.getElementById("minDiff"),
+      minDiffVal: document.getElementById("minDiffVal"),
+      openKernel: document.getElementById("openKernel"),
+      openKernelVal: document.getElementById("openKernelVal"),
+      refineEcc: document.getElementById("refineEcc"),
+      confThresh: document.getElementById("confThresh"),
+      confVal: document.getElementById("confVal"),
+      forceCpu: document.getElementById("forceCpu"),
+      runBtn: document.getElementById("runBtn"),
+      errorBox: document.getElementById("errorBox"),
+      statMode: document.getElementById("statMode"),
+      statCount: document.getElementById("statCount"),
+      statTime: document.getElementById("statTime"),
+      statDevice: document.getElementById("statDevice"),
+      inputFrame: document.getElementById("inputFrame"),
+      resultFrame: document.getElementById("resultFrame"),
+      detTableBody: document.getElementById("detTableBody"),
+      downloadImg: document.getElementById("downloadImg"),
+      downloadJson: document.getElementById("downloadJson"),
+      zoomDialog: document.getElementById("zoomDialog"),
+      zoomImg: document.getElementById("zoomImg"),
+      closeZoom: document.getElementById("closeZoom"),
+    };
+
+    function setMode(mode) {
+      state.mode = mode;
+      const isHybrid = mode === "hybrid";
+      els.btnHybrid.setAttribute("aria-pressed", String(isHybrid));
+      els.btnDirect.setAttribute("aria-pressed", String(!isHybrid));
+      els.refField.classList.toggle("hidden", !isHybrid);
+      els.hybridControls.classList.toggle("hidden", !isHybrid);
+      els.directControls.classList.toggle("hidden", isHybrid);
+    }
+
+    function showError(msg) {
+      if (!msg) {
+        els.errorBox.classList.add("hidden");
+        els.errorBox.textContent = "";
+        return;
+      }
+      els.errorBox.textContent = msg;
+      els.errorBox.classList.remove("hidden");
+    }
+
+    function renderImage(container, src, altText) {
+      container.replaceChildren();
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = altText;
+      img.addEventListener("click", () => {
+        els.zoomImg.src = src;
+        els.zoomDialog.showModal();
+      });
+      container.appendChild(img);
+    }
+
+    function renderTable(detections) {
+      els.detTableBody.replaceChildren();
+      if (!detections.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 5;
+        td.style.textAlign = "center";
+        td.style.color = "var(--ok)";
+        td.textContent = "Không phát hiện lỗi (Mạch đạt chuẩn)";
+        tr.appendChild(td);
+        els.detTableBody.appendChild(tr);
+        return;
+      }
+      for (const d of detections) {
+        const tr = document.createElement("tr");
+        const cells = [
+          String(d.index),
+          null,
+          d.confidence > 0 ? `${(d.confidence * 100).toFixed(1)}%` : "—",
+          `(${d.x}, ${d.y})`,
+          `${d.w} × ${d.h} px`,
+        ];
+        cells.forEach((val, idx) => {
+          const td = document.createElement("td");
+          if (idx === 1) {
+            const tag = document.createElement("span");
+            tag.className = "label-tag";
+            tag.textContent = d.label;
+            td.appendChild(tag);
+          } else {
+            td.textContent = val;
+          }
+          tr.appendChild(td);
+        });
+        els.detTableBody.appendChild(tr);
+      }
+    }
+
+    async function loadMeta() {
+      const res = await fetch("/api/meta");
+      const data = await res.json();
+      els.hwBadge.textContent = data.cuda_available
+        ? `GPU sẵn sàng: ${data.device_name}`
+        : "Thiết bị: CPU";
+      els.forceCpu.checked = !data.cuda_available;
+
+      els.clsModel.replaceChildren();
+      const optNone = document.createElement("option");
+      optNone.value = "";
+      optNone.textContent = "Chỉ OpenCV (Không phân loại AI)";
+      els.clsModel.appendChild(optNone);
+      for (const m of data.models.cls) {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        els.clsModel.appendChild(opt);
+      }
+      if (data.models.cls.length) els.clsModel.value = data.models.cls[0];
+
+      els.detectModel.replaceChildren();
+      for (const m of data.models.detect) {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        els.detectModel.appendChild(opt);
+      }
+
+      els.sampleList.replaceChildren();
+      data.samples.forEach((s, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sample-btn";
+        btn.textContent = s.label;
+        btn.addEventListener("click", () => {
+          state.sampleId = s.id;
+          els.refFile.value = "";
+          els.testFile.value = "";
+          document.querySelectorAll(".sample-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderImage(
+            els.inputFrame,
+            `/api/sample-image?kind=test&name=${encodeURIComponent(s.test_name)}`,
+            s.label
+          );
+        });
+        els.sampleList.appendChild(btn);
+        if (i === 0) btn.click();
+      });
+    }
+
+    async function runDetection() {
+      showError("");
+      els.runBtn.disabled = true;
+      els.runBtn.textContent = "Đang phân tích ảnh...";
+      try {
+        const fd = new FormData();
+        fd.append("mode", state.mode);
+        fd.append("sample_id", state.sampleId);
+        fd.append("force_cpu", String(els.forceCpu.checked));
+
+        if (els.refFile.files[0]) fd.append("ref_file", els.refFile.files[0]);
+        if (els.testFile.files[0]) fd.append("test_file", els.testFile.files[0]);
+
+        if (state.mode === "hybrid") {
+          fd.append("cls_model", els.clsModel.value);
+          fd.append("min_area", els.minArea.value);
+          fd.append("min_diff", els.minDiff.value);
+          fd.append("open_kernel", els.openKernel.value);
+          fd.append("refine_ecc", String(els.refineEcc.checked));
+        } else {
+          fd.append("detect_model", els.detectModel.value);
+          fd.append("conf", els.confThresh.value);
+        }
+
+        const res = await fetch("/api/detect", { method: "POST", body: fd });
+        const payload = await res.json();
+        if (!res.ok || !payload.ok) {
+          throw new Error(payload.error || "Lỗi không xác định khi suy luận.");
+        }
+
+        state.lastPayload = payload;
+        els.statMode.textContent = payload.mode === "hybrid" ? "Hybrid" : "Direct YOLO";
+        els.statCount.textContent = String(payload.count);
+        els.statTime.textContent = `${payload.elapsed_ms} ms`;
+        els.statDevice.textContent = payload.device;
+
+        renderImage(els.inputFrame, payload.test_image, "Ảnh kiểm tra đầu vào");
+        renderImage(els.resultFrame, payload.result_image, "Ảnh kết quả phát hiện lỗi");
+        renderTable(payload.detections);
+
+        els.downloadImg.href = payload.result_image;
+        els.downloadImg.classList.remove("hidden");
+        els.downloadJson.classList.remove("hidden");
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        els.runBtn.disabled = false;
+        els.runBtn.textContent = "Chạy kiểm tra lỗi PCB";
+      }
+    }
+
+    els.btnHybrid.addEventListener("click", () => setMode("hybrid"));
+    els.btnDirect.addEventListener("click", () => setMode("direct"));
+    els.testFile.addEventListener("change", () => {
+      if (els.testFile.files[0]) {
+        state.sampleId = "";
+        document.querySelectorAll(".sample-btn").forEach((b) => b.classList.remove("active"));
+        const previewUrl = URL.createObjectURL(els.testFile.files[0]);
+        renderImage(els.inputFrame, previewUrl, els.testFile.files[0].name);
+      }
+    });
+    els.refFile.addEventListener("change", () => {
+      if (els.refFile.files[0]) {
+        state.sampleId = "";
+        document.querySelectorAll(".sample-btn").forEach((b) => b.classList.remove("active"));
+      }
+    });
+    els.minArea.addEventListener("input", () => (els.minAreaVal.textContent = els.minArea.value));
+    els.minDiff.addEventListener("input", () => (els.minDiffVal.textContent = els.minDiff.value));
+    els.openKernel.addEventListener("input", () => (els.openKernelVal.textContent = els.openKernel.value));
+    els.confThresh.addEventListener("input", () => (els.confVal.textContent = Number(els.confThresh.value).toFixed(2)));
+    els.runBtn.addEventListener("click", runDetection);
+    els.closeZoom.addEventListener("click", () => els.zoomDialog.close());
+    els.zoomDialog.addEventListener("click", (e) => {
+      if (e.target === els.zoomDialog) els.zoomDialog.close();
+    });
+    els.downloadJson.addEventListener("click", () => {
+      if (!state.lastPayload) return;
+      const { mode, elapsed_ms, device, count, detections } = state.lastPayload;
+      const blob = new Blob([JSON.stringify({ mode, elapsed_ms, device, count, detections }, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `pcb_${mode}_result.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    loadMeta().catch((err) => showError(`Không tải được cấu hình ban đầu: ${err.message}`));
+  </script>
+</body>
+</html>
