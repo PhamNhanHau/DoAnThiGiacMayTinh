@@ -37,7 +37,7 @@ pcb_defect_detection/
 │   ├── reference/                # Ảnh mạch gốc mẫu (6 mẫu màu công nghiệp đủ 6 lớp lỗi)
 │   ├── test/                     # Ảnh mạch kiểm tra mẫu (6 mẫu đủ 6 lớp lỗi)
 │   └── output/                   # Ảnh kết quả đầu ra & hình báo cáo (git-ignored)
-├── models/                       # Trọng số .pt (git-ignored, chia sẻ riêng cho nhóm)
+├── models/                       # Trọng số chốt cuối (pcb_detect_best.pt, pcb_cls_best.pt)
 ├── process.md                    # Theo dõi tiến độ & lộ trình đồ án
 └── requirements.txt              # Danh sách thư viện
 ```

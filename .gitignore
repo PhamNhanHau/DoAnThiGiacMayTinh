@@ -12,6 +12,8 @@ data/roi_dataset/
 data/*.zip
 runs/
 models/*.pt
+!models/pcb_detect_best.pt
+!models/pcb_cls_best.pt
 models/*.pth
 models/*.onnx
 
